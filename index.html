@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duru Ev Yemekleri - Dijital Menü & Sipariş</title>
+    <style>
+        :root {
+            --primary: #b03a2e;
+            --primary-dark: #78281f;
+            --whatsapp: #25D366;
+            --whatsapp-dark: #1ebe57;
+            --bg: #f7f7f7;
+            --card: #ffffff;
+            --text: #222222;
+            --muted: #666666;
+            --border: #e6e6e6;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 100px; }
+        header {
+            background: var(--primary);
+            color: white;
+            text-align: center;
+            padding: 20px 16px;
+        }
+        header h1 { font-size: 1.45rem; margin-bottom: 4px; letter-spacing: 0.4px; }
+        header p { font-size: 0.88rem; opacity: 0.9; }
+        .nav-tabs {
+            position: sticky; top: 0; z-index: 90;
+            background: #fff; border-bottom: 1px solid var(--border);
+            display: flex; overflow-x: auto; gap: 8px; padding: 10px 14px;
+            scrollbar-width: none;
+        }
+        .nav-tabs::-webkit-scrollbar { display: none; }
+        .nav-tab {
+            white-space: nowrap; padding: 6px 12px; border-radius: 20px;
+            background: #f0f0f0; color: var(--text); text-decoration: none;
+            font-size: 0.85rem; font-weight: 600;
+        }
+        .nav-tab:hover { background: var(--primary); color: #fff; }
+        .container { max-width: 680px; margin: 0 auto; padding: 12px 14px; }
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin: 22px 0 10px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--primary);
+            color: var(--primary-dark);
+            text-transform: uppercase;
+            scroll-margin-top: 56px;
+        }
+        .menu-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .item-info { flex: 1; }
+        .item-name { font-weight: 700; font-size: 0.98rem; }
+        .item-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.35; margin-top: 3px; }
+        .single-price-box { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 95px; }
+        .item-price { font-weight: 700; color: var(--primary); font-size: 0.98rem; }
+        .controls { display: flex; align-items: center; gap: 6px; }
+        .btn-qty {
+            width: 30px; height: 30px;
+            border-radius: 6px; border: 1px solid var(--border);
+            background: #f0f0f0; color: var(--text);
+            font-size: 1.1rem; font-weight: bold;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .btn-qty.add { background: var(--primary); color: white; border-color: var(--primary); }
+        .qty-val { font-weight: 600; min-width: 18px; text-align: center; font-size: 0.92rem; }
+        .size-options { display: flex; flex-direction: column; gap: 6px; min-width: 165px; }
+        .size-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #fafafa; border: 1px solid #ececec; border-radius: 6px;
+            padding: 4px 8px; gap: 8px;
+        }
+        .size-label { font-size: 0.8rem; font-weight: 600; color: #444; }
+        .size-label span { color: var(--primary); font-weight: 700; }
+        .cart-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: white;
+            border-top: 1px solid var(--border);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+            padding: 12px 16px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+        .cart-bar.active { display: flex; }
+        .cart-summary { font-size: 0.88rem; }
+        .cart-total { font-size: 1.15rem; font-weight: 800; color: var(--primary); }
+        .btn-checkout {
+            background: var(--whatsapp); color: white;
+            border: none; padding: 11px 18px;
+            border-radius: 8px; font-weight: 700; font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5); z-index: 200;
+            align-items: flex-end; justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white; width: 100%; max-width: 680px;
+            border-radius: 16px 16px 0 0; padding: 20px;
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--muted); }
+        .cart-list { margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .cart-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.93rem; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid #ccc;
+            border-radius: 6px; font-size: 0.95rem;
+        }
+        .btn-whatsapp-send {
+            width: 100%; background: var(--whatsapp); color: white;
+            border: none; padding: 13px; border-radius: 8px;
+            font-size: 1rem; font-weight: 700; cursor: pointer;
+            margin-top: 6px;
+        }
+        .btn-whatsapp-send:hover { background: var(--whatsapp-dark); }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Duru Ev Yemekleri</h1>
+    <p>Dijital Menü & Hızlı WhatsApp Sipariş</p>
+</header>
+
+<nav class="nav-tabs" id="nav-tabs"></nav>
+<div class="container" id="menu-container"></div>
+
+<div class="cart-bar" id="cart-bar">
+    <div class="cart-summary">
+        <div id="cart-count">0 Ürün</div>
+        <div class="cart-total" id="cart-total">0 TL</div>
+    </div>
+    <button class="btn-checkout" onclick="openModal()">Siparişi Tamamla</button>
+</div>
+
+<div class="modal" id="order-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Sipariş Özeti</h3>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="cart-list" id="modal-cart-items"></div>
+        <div class="form-group">
+            <label>Adınız Soyadınız</label>
+            <input type="text" id="cust-name" placeholder="Örn: Ahmet Yılmaz">
+        </div>
+        <div class="form-group">
+            <label>Teslimat Adresi veya Masa No</label>
+            <textarea id="cust-address" rows="2" placeholder="Mahalle, sokak, bina no veya Masa 4..."></textarea>
+        </div>
+        <div class="form-group">
+            <label>Sipariş Notu (İsteğe bağlı)</label>
+            <input type="text" id="cust-note" placeholder="Örn: Bol ekmek olsun, acısız olsun...">
+        </div>
+        <button class="btn-whatsapp-send" onclick="sendWhatsApp()">WhatsApp ile Siparişi Gönder</button>
+    </div>
+</div>
+
+<script>
+const WHATSAPP_NUMBER = "905396163878";
+
+const menuData = [
+  {
+    id: "cat-corba",
+    category: "Günün Çorbası",
+    items: [
+      { id: "c1", name: "Süzme Mercimek Çorbası", desc: "Limon ve kızarmış ekmek ile servis edilir", price: 80 },
+      { id: "c2", name: "Ezogelin Çorbası", desc: "Tereyağlı naneli sos ve limon ile servis edilir", price: 80 },
+      { id: "c3", name: "Tavuk Suyu Çorbası", desc: "Şehriyeli, limon ve karabiber ile servis edilir", price: 90 }
+    ]
+  },
+  {
+    id: "cat-ev",
+    category: "Günlük Ev Yemekleri",
+    items: [
+      { id: "ev1", name: "Kuru Fasulye", desc: "Tereyağlı, etli geleneksel kuru fasulye", price: 160 },
+      { id: "ev2", name: "İzmir Köfte", desc: "Fırınlanmış patates, biber ve domates soslu ev köftesi", price: 200 },
+      { id: "ev3", name: "Tavuk Sote", desc: "Sebzeli, domates soslu günlük taze tavuk sote", price: 180 },
+      { id: "ev4", name: "Etli Nohut Yemeği", desc: "Kemik suyunda pişmiş geleneksel nohut", price: 170 },
+      { id: "ev5", name: "Karnıyarık", desc: "Kıymalı iç harçlı fırınlanmış patlıcan", price: 190 },
+      { id: "ev6", name: "Tereyağlı Pirinç Pilavı", desc: "Tane tane günlük pirinç pilavı", price: 90 }
+    ]
+  },
+  {
+    id: "cat-pizza",
+    category: "Pizzalar",
+    items: [
+      { id: "p1", name: "Margherita Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Domates, Kekik, Pesto Sos", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p2", name: "Mantarlı Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Domates, Biber, Kekik, Mantar", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p3", name: "Ispanaklı Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Ispanak, Süzme Peynir İle", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p4", name: "Sosisli Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Sosis, Domates, Biber", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p5", name: "Karışık Vejetaryen Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Domates, Biber, Mantar, Zeytin, Mısır, Kekik", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p6", name: "Sucuklu Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Sucuk, Domates, Biber", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p7", name: "Barbekü Soslu Tavuklu Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Tavuk, Mısır, Barbekü Sos", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p8", name: "Sezar Soslu Tavuklu Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Tavuk, İceberg Marul, Sezar Sos", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p9", name: "Ton Balıklı Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Ton Balığı, Limon Parçaları, Pesto Sos", sizes: { orta: 350, buyuk: 400 } },
+      { id: "p10", name: "Pastırmalı Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Pastırma, Domates, Biber", sizes: { orta: 400, buyuk: 450 } },
+      { id: "p11", name: "Süper Mix Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Füme Et, Pastırma, Sucuk, Salam, Sosis, Mısır", sizes: { orta: 400, buyuk: 480 } },
+      { id: "p12", name: "Pizza Yöresel", desc: "Pizza Sosu, Mozzarella Peyniri, Pastırma, Sucuk, Cheddar Peyniri, Domates, Biber", sizes: { orta: 350, buyuk: 400 } },
+      { id: "p13", name: "Kavurmalı Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Kavurma, Domates, Yeşil Biber", sizes: { orta: 400, buyuk: 480 } },
+      { id: "p14", name: "Standart Karışık Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Salam, Sosis, Sucuk, Mantar, Mısır, Zeytin", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p15", name: "Acılı Tavuklu Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Tavuk, Jalapeno, Acı Sos", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p16", name: "Acılı Sucuklu Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Sucuk, Mantar, Jalapeno", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p17", name: "Pizza Luna", desc: "Pizza Sosu, Mozzarella Peyniri, Salam, Sucuk, Mısır", sizes: { orta: 300, buyuk: 345 } },
+      { id: "p18", name: "Duru Ekstra Pizza", desc: "Pizza Sosu, Mozzarella Peyniri, Salam, Sucuk, Mısır, Siyah Zeytin, Yeşil Zeytin", sizes: { orta: 300, buyuk: 345 } }
+    ]
+  },
+  {
+    id: "cat-tavuk",
+    category: "Görgüsüz Tavuk Menüleri",
+    items: [
+      { id: "t1", name: "Pesto Soslu Tavuk", desc: "200 gr Tavuk, Mantar, Soğan, Krema, Pesto Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t2", name: "Napolitan Soslu Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Soğan, Domates, Kaşar, Napolitan Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t3", name: "Barbekü Soslu Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Mantar, Soğan, Kavrulmuş Susam, Barbekü Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t4", name: "Kremalı Mantarlı Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Mantar ve Krema - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t5", name: "Buffalo Soslu Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Soğan, Buffalo Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t6", name: "Köri Soslu Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Krema, Köri Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t7", name: "Sriracha Soslu Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Soğan, Acılı Sriracha Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t8", name: "Egeden Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Soğan, Özel Ege Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t9", name: "Soya Soslu Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Soğan, Soya Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t10", name: "Alaturka Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Soğan, Sarımsak, Domates, Kajun Baharatı - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t11", name: "Dağ Kekikli Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Soğan, Mantar, Kekik ve Krema - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t12", name: "Meksika Soslu Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Soğan, Meksika Fasulyesi, Mısır, Meksika Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t13", name: "Şefin Speciali Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Soğan, Şefin Özel Baharatı - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t14", name: "Kendini Beğenen Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Soğan, Mantar, Tatlı Acı Sos, Köz Patlıcan Üzerinde - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t15", name: "Cheddar Soslu Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Soğan, Mantar, Kapya Biber, Yeşil Biber, Cheddar Peyniri, Krema - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t16", name: "Acılı Tatlı Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Soğan, Mantar, Acı Tatlı Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t17", name: "Ballı Hardallı Tavuk", desc: "200 gr Jülyen Tavuk Bonfile, Yeşil Biber, Kapya Biber, Ballı Hardal Sos - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 },
+      { id: "t18", name: "Fit Tavuk", desc: "200 gr Özel Soslu Tavuk Bonfile - Akdeniz Yeşilliği ve Özel Soslu Makarna", price: 350 }
+    ]
+  },
+  {
+    id: "cat-pilav",
+    category: "Pilav Üstü Lezzetler",
+    items: [
+      { id: "pl1", name: "Pilav Üstü Tavuk Döner", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 120 gr Tavuk Döner - Yanında Süs Biber Turşusu, Limon, Akdeniz Salata ile", price: 200 },
+      { id: "pl2", name: "Pilav Üstü Et Döner", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 120 gr Et Döner - Yanında Süs Biber Turşusu, Limon, Akdeniz Salata ile", price: 350 },
+      { id: "pl3", name: "Pilav Üstü Pesto Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Tavuk, Mantar, Soğan, Kremalı Pesto Sos - Garnitür ile", price: 350 },
+      { id: "pl4", name: "Pilav Üstü Napolitan Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Soğan, Domates, Kaşar, Napolitan Sos - Garnitür ile", price: 350 },
+      { id: "pl5", name: "Pilav Üstü Barbekü Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Mantar, Soğan, Kavrulmuş Susam, Barbekü Sos - Garnitür ile", price: 350 },
+      { id: "pl6", name: "Pilav Üstü Kremalı Mantarlı Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Mantar ve Krema - Garnitür ile", price: 350 },
+      { id: "pl7", name: "Pilav Üstü Buffalo Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Soğan, Buffalo Sos - Garnitür ile", price: 350 },
+      { id: "pl8", name: "Pilav Üstü Köri Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Krema, Köri Sos - Garnitür ile", price: 350 },
+      { id: "pl9", name: "Pilav Üstü Sriracha Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Soğan, Acılı Sriracha Sos - Garnitür ile", price: 350 },
+      { id: "pl10", name: "Pilav Üstü Egeden Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Soğan, Özel Ege Sos - Garnitür ile", price: 350 },
+      { id: "pl11", name: "Pilav Üstü Soya Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Soğan, Soya Sos - Garnitür ile", price: 350 },
+      { id: "pl12", name: "Pilav Üstü Alaturka Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Soğan, Sarımsak, Domates, Kajun Baharatı - Garnitür ile", price: 350 },
+      { id: "pl13", name: "Pilav Üstü Dağ Kekikli Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Soğan, Mantar, Kekik ve Krema - Garnitür ile", price: 350 },
+      { id: "pl14", name: "Pilav Üstü Meksika Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Soğan, Mısır, Meksika Sos - Garnitür ile", price: 350 },
+      { id: "pl15", name: "Pilav Üstü Şefin Speciali Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Soğan, Şefin Özel Baharatı - Garnitür ile", price: 350 },
+      { id: "pl16", name: "Pilav Üstü Cheddar Soslu Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Soğan, Mantar, Kapya Biber, Yeşil Biber, Cheddar Peyniri, Krema - Garnitür ile", price: 350 },
+      { id: "pl17", name: "Pilav Üstü Ballı Hardallı Tavuk", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Jülyen Tavuk, Yeşil Biber, Kapya Biber, Ballı Hardal Sos - Garnitür ile", price: 350 },
+      { id: "pl18", name: "Pilav Üstü Fit Tavuk Izgara", desc: "300 gr Tereyağlı Pirinç Pilavı Üzerine 200 gr Özel Soslu Tavuk Bonfile - Garnitür ile", price: 350 }
+    ]
+  },
+  {
+    id: "cat-tantuni",
+    category: "Tavuk Tantuniler",
+    items: [
+      { id: "tn1", name: "Tavuk Tantuni Dürüm", desc: "100 gr et - Domates, Soğan, Maydanoz, Limon, Turşu", price: 200 },
+      { id: "tn2", name: "Tavuk Tantuni Ekmek Arası", desc: "100 gr et - Domates, Soğan, Maydanoz, Limon, Turşu", price: 200 },
+      { id: "tn3", name: "Yoğurt Soslu Tavuk Tantuni", desc: "100 gr et - Domates, Soğan, Maydanoz, Limon, Turşu", price: 250 },
+      { id: "tn4", name: "Cheddarlı Tavuk Tantuni Ekmek Arası", desc: "100 gr et - Domates, Soğan, Maydanoz, Limon, Turşu", price: 230 },
+      { id: "tn5", name: "Tam Ekmek Tavuk Tantuni", desc: "180 gr et - Domates, Soğan, Maydanoz, Limon, Turşu", price: 380 },
+      { id: "tn6", name: "Combo Tavuk Tantuni", desc: "100 gr et - Domates, Soğan, Maydanoz, Limon, Turşu - 1 lt içecek + 2'li menü", price: 500 }
+    ]
+  },
+  {
+    id: "cat-icecek",
+    category: "İçecekler",
+    items: [
+      { id: "ic1", name: "1 Lt İçecek", desc: "", price: 150 },
+      { id: "ic2", name: "Coca Cola 330 ml", desc: "", price: 100 },
+      { id: "ic3", name: "Fanta 330 ml", desc: "", price: 100 },
+      { id: "ic4", name: "Fuse Tea Kutu İçecekler 330 ml", desc: "", price: 100 },
+      { id: "ic5", name: "Cappy Meyve Suyu Kutu 330 ml", desc: "", price: 100 },
+      { id: "ic6", name: "Ayran 270 ml", desc: "", price: 30 },
+      { id: "ic7", name: "Şalgam", desc: "", price: 80 },
+      { id: "ic8", name: "Sade Soda", desc: "", price: 50 },
+      { id: "ic9", name: "Su", desc: "", price: 10 }
+    ]
+  },
+  {
+    id: "cat-aperatif",
+    category: "Aperatifler",
+    items: [
+      { id: "ap1", name: "Tatlı", desc: "", price: 50 },
+      { id: "ap2", name: "Yoğurt", desc: "", price: 50 },
+      { id: "ap3", name: "Cacık", desc: "", price: 50 },
+      { id: "ap4", name: "Salata", desc: "", price: 50 },
+      { id: "ap5", name: "Turşu", desc: "", price: 50 }
+    ]
+  }
+];
+
+let cart = {};
+
+function renderNav() {
+  const nav = document.getElementById("nav-tabs");
+  nav.innerHTML = menuData.map(cat => '<a class="nav-tab" href="#' + cat.id + '">' + cat.category + '</a>').join("");
+}
+
+function renderMenu() {
+  const container = document.getElementById("menu-container");
+  container.innerHTML = "";
+
+  menuData.forEach(cat => {
+    const catTitle = document.createElement("div");
+    catTitle.className = "category-title";
+    catTitle.id = cat.id;
+    catTitle.textContent = cat.category;
+    container.appendChild(catTitle);
+
+    cat.items.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "menu-item";
+
+      let actionHtml = "";
+      if (item.sizes) {
+        const keyOrta = item.id + "_orta";
+        const keyBuyuk = item.id + "_buyuk";
+        const qtyOrta = cart[keyOrta] ? cart[keyOrta].qty : 0;
+        const qtyBuyuk = cart[keyBuyuk] ? cart[keyBuyuk].qty : 0;
+
+        actionHtml = '<div class="size-options">' +
+          '<div class="size-row">' +
+            '<span class="size-label">Orta <span>' + item.sizes.orta + ' TL</span></span>' +
+            '<div class="controls">' +
+              (qtyOrta > 0 ? '<button class="btn-qty" onclick="updateCart(\'' + keyOrta + '\', \'' + item.name + ' (Orta Boy)\', ' + item.sizes.orta + ', -1)">-</button><span class="qty-val">' + qtyOrta + '</span>' : '') +
+              '<button class="btn-qty add" onclick="updateCart(\'' + keyOrta + '\', \'' + item.name + ' (Orta Boy)\', ' + item.sizes.orta + ', 1)">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="size-row">' +
+            '<span class="size-label">Büyük <span>' + item.sizes.buyuk + ' TL</span></span>' +
+            '<div class="controls">' +
+              (qtyBuyuk > 0 ? '<button class="btn-qty" onclick="updateCart(\'' + keyBuyuk + '\', \'' + item.name + ' (Büyük Boy)\', ' + item.sizes.buyuk + ', -1)">-</button><span class="qty-val">' + qtyBuyuk + '</span>' : '') +
+              '<button class="btn-qty add" onclick="updateCart(\'' + keyBuyuk + '\', \'' + item.name + ' (Büyük Boy)\', ' + item.sizes.buyuk + ', 1)">+</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      } else {
+        const qty = cart[item.id] ? cart[item.id].qty : 0;
+        actionHtml = '<div class="single-price-box">' +
+          '<div class="item-price">' + item.price + ' TL</div>' +
+          '<div class="controls">' +
+            (qty > 0 ? '<button class="btn-qty" onclick="updateCart(\'' + item.id + '\', \'' + item.name + '\', ' + item.price + ', -1)">-</button><span class="qty-val">' + qty + '</span>' : '') +
+            '<button class="btn-qty add" onclick="updateCart(\'' + item.id + '\', \'' + item.name + '\', ' + item.price + ', 1)">+</button>' +
+          '</div>' +
+        '</div>';
+      }
+
+      card.innerHTML = '<div class="item-info">' +
+        '<div class="item-name">' + item.name + '</div>' +
+        (item.desc ? '<div class="item-desc">' + item.desc + '</div>' : '') +
+      '</div>' + actionHtml;
+      container.appendChild(card);
+    });
+  });
+}
+
+function updateCart(key, fullName, price, delta) {
+  if (!cart[key]) cart[key] = { name: fullName, price: price, qty: 0 };
+  cart[key].qty += delta;
+  if (cart[key].qty <= 0) delete cart[key];
+  renderMenu();
+  updateCartBar();
+}
+
+function updateCartBar() {
+  let totalQty = 0;
+  let totalPrice = 0;
+  Object.values(cart).forEach(entry => {
+    totalQty += entry.qty;
+    totalPrice += entry.price * entry.qty;
+  });
+  const bar = document.getElementById("cart-bar");
+  if (totalQty > 0) {
+    bar.classList.add("active");
+    document.getElementById("cart-count").textContent = totalQty + " Ürün Seçildi";
+    document.getElementById("cart-total").textContent = totalPrice + " TL";
+  } else {
+    bar.classList.remove("active");
+  }
+}
+
+function openModal() {
+  const list = document.getElementById("modal-cart-items");
+  list.innerHTML = "";
+  let total = 0;
+  Object.values(cart).forEach(entry => {
+    const sub = entry.price * entry.qty;
+    total += sub;
+    list.innerHTML += '<div class="cart-row"><span>' + entry.qty + 'x ' + entry.name + '</span><strong>' + sub + ' TL</strong></div>';
+  });
+  list.innerHTML += '<div class="cart-row" style="margin-top:10px; font-size:1.05rem; color:#b03a2e;"><span>TOPLAM</span><strong>' + total + ' TL</strong></div>';
+  document.getElementById("order-modal").classList.add("active");
+}
+
+function closeModal() {
+  document.getElementById("order-modal").classList.remove("active");
+}
+
+function sendWhatsApp() {
+  const name = document.getElementById("cust-name").value.trim();
+  const address = document.getElementById("cust-address").value.trim();
+  const note = document.getElementById("cust-note").value.trim();
+
+  if (!address) {
+    alert("Lütfen teslimat adresi veya masa numarası giriniz.");
+    return;
+  }
+
+  let total = 0;
+  let text = "*Duru Ev Yemekleri - Yeni Sipariş*\n\n";
+  Object.values(cart).forEach(entry => {
+    const sub = entry.price * entry.qty;
+    total += sub;
+    text += "• " + entry.qty + "x " + entry.name + " (" + sub + " TL)\n";
+  });
+
+  text += "\n*Toplam Tutar:* " + total + " TL\n";
+  if (name) text += "*Müşteri:* " + name + "\n";
+  text += "*Adres / Masa:* " + address + "\n";
+  if (note) text += "*Not:* " + note + "\n";
+
+  const url = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(text);
+  window.open(url, "_blank");
+}
+
+renderNav();
+renderMenu();
+</script>
+
+</body>
+</html>
